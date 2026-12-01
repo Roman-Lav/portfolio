@@ -3,6 +3,8 @@
 // Phones: header controls at the bottom, footer credits at the top. Phones = up to 600px
 // wide, or sideways with a touch screen and at most 500px tall (section 5d in style.css)
 const SWAP = '(max-width: 600px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+// Contacts on a computer keep the computer layout in a narrow window (.keep-desktop, contacts.html)
+const swapped = () => !document.documentElement.classList.contains('keep-desktop') && window.matchMedia(SWAP).matches;
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -45,7 +47,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const bg = style.getPropertyValue('--bg').trim();
     const glow = style.getPropertyValue('--glow-rgb').split(',').map(Number);
     const hex = /^#([0-9a-f]{6})$/i.exec(bg);
-    if (!menuOpen || !touch.matches || window.matchMedia(SWAP).matches || !hex || glow.length !== 3) return bg;
+    if (!menuOpen || !touch.matches || swapped() || !hex || glow.length !== 3) return bg;
     const base = [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16));
     const mix = glow.map((c, i) => Math.round(c * 0.8 + base[i] * 0.2));
     return `#${mix.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
@@ -529,13 +531,12 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   // panel's bottom edge moves up.
   const header = document.querySelector('.header');
   const links = menu.querySelector('.menu-links');
-  const swap = window.matchMedia(SWAP);
   function fitWidth() {
     if (!header) return;
 
     // Phones and tablets: the menu rises from the bottom (style.css, 5d). It covers the
     // button row and the links plus the same inset as below, measured from the bottom edge.
-    if (swap.matches) {
+    if (swapped()) {
       const box = button.getBoundingClientRect();
       const center = box.top + box.height / 2;
       const lineTop = Math.min(box.top, center - (links ? links.offsetHeight / 2 : 0));
@@ -843,6 +844,52 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   sideways.addEventListener('change', size);
   window.addEventListener('resize', size);
   if (document.fonts) document.fonts.ready.then(size);
+})();
+
+
+/* ==========================================================================
+   Contacts on a computer: when the window gets narrow enough for the stacked layout
+   (or wide enough for the side-by-side one), the photo glides to its new spot
+   instead of jumping there
+   ========================================================================== */
+
+(() => {
+  const root = document.documentElement;
+  const photo = document.querySelector('.contact-photo');
+  const info = document.querySelector('.contact-info');
+  if (!photo || !info || !root.classList.contains('keep-desktop')) return;
+  const stacked = window.matchMedia('(max-width: 600px), (orientation: portrait) and (max-width: 1100px)');
+  const glide = { duration: 450, easing: 'cubic-bezier(.4, 0, .2, 1)' };
+
+  // The text column's height, for the photo's size in the stacked layout (style.css)
+  function measure() {
+    root.style.setProperty('--contact-text-h', `${Math.ceil(info.getBoundingClientRect().height)}px`);
+  }
+
+  // From where it was to where it is now: translate (and scale, for the photo) back, then let go
+  function slide(el, from, to, scale) {
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const s = scale ? from.height / to.height : 1;
+    el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: 'none' }], glide);
+  }
+
+  measure();
+  if (document.fonts) document.fonts.ready.then(measure);
+
+  let last = [photo.getBoundingClientRect(), info.getBoundingClientRect()];
+  let wasStacked = stacked.matches;
+
+  window.addEventListener('resize', () => {
+    measure();
+    const now = [photo.getBoundingClientRect(), info.getBoundingClientRect()];
+    if (stacked.matches !== wasStacked && !reduceMotion.matches && now[0].width && last[0].width) {
+      slide(photo, last[0], now[0], true);
+      slide(info, last[1], now[1], false);
+    }
+    wasStacked = stacked.matches;
+    last = now;
+  });
 })();
 
 

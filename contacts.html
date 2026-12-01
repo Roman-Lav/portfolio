@@ -24,6 +24,8 @@
       // No cross-page View Transitions (Firefox, older Safari): pages fade with CSS instead
       if (!('CSSViewTransitionRule' in window)) document.documentElement.classList.add('page-fade');
       if (theme === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#18191a');
+      // Computers (mouse or trackpad): a narrow window keeps the computer layout (style.css)
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) document.documentElement.classList.add('keep-desktop');
     })();
   </script>
 
@@ -77,6 +79,10 @@
           <li>
             <span class="contact-label">Instagram</span>
             <a href="https://www.instagram.com/ugly.lav?rpxt=OGZma3gyYmdjb2tn&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">@ugly.lav</a>
+          </li>
+          <li>
+            <span class="contact-label">Shopify</span>
+            <a href="https://project-lav.myshopify.com/" target="_blank" rel="noopener noreferrer">https://project-lav.myshopify.com/</a>
           </li>
         </ul>
       </div>

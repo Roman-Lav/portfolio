@@ -610,27 +610,27 @@ a:focus-visible,
    ========================================================================== */
 
 @media (max-width: 600px) {
-  :root,
-  html.page-contacts {
+  :root:where(:not(.keep-desktop)),
+  html.page-contacts:where(:not(.keep-desktop)) {
     --btn-size: calc(var(--name-size) * var(--name-cap-h, .7));
     --home-size: 1.5rem;
   }
 
-  .theme-toggle {
+  :where(html:not(.keep-desktop)) .theme-toggle {
     right: auto;
     left: var(--pad-l);
   }
 
-  .menu-toggle {
+  :where(html:not(.keep-desktop)) .menu-toggle {
     left: auto;
     right: var(--pad-r);
   }
 
-  .home-link {
+  :where(html:not(.keep-desktop)) .home-link {
     --home-open-left: calc(100% - var(--pad-r) - max(var(--btn-size) + 10px, clamp(16px, 3vw, 48px)) - var(--home-size));
   }
 
-  .header--bare ~ .menu .menu-links {
+  :where(html:not(.keep-desktop)) .header--bare ~ .menu .menu-links {
     left: calc(var(--pad-l) + max(var(--btn-size) + 10px, clamp(16px, 3vw, 48px)) + var(--home-size) + 10px);
     right: calc(var(--pad-r) + max(var(--btn-size) + 10px, clamp(16px, 3vw, 48px)) + var(--home-size) + 10px);
     gap: clamp(12px, 4vw, 24px);   /* the three links fit between the home icon and the theme toggle */
@@ -650,7 +650,7 @@ a:focus-visible,
    ========================================================================== */
 
 @media (max-width: 600px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
-  :root {
+  :root:where(:not(.keep-desktop)) {
     /* bottom row: distance of the buttons from the bottom edge */
     --btn-bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(16px, 3.5vh, 32px));
     /* top row: where the credits start, and how tall the band is
@@ -661,32 +661,32 @@ a:focus-visible,
   }
 
   /* Bottom row */
-  .theme-toggle,
-  .menu-toggle,
-  .home-link {
+  :where(html:not(.keep-desktop)) .theme-toggle,
+  :where(html:not(.keep-desktop)) .menu-toggle,
+  :where(html:not(.keep-desktop)) .home-link {
     position: fixed;
     top: auto;
   }
 
-  .theme-toggle {
+  :where(html:not(.keep-desktop)) .theme-toggle {
     right: auto;
     left: var(--pad-l);
     bottom: var(--btn-bottom);
   }
 
-  .menu-toggle {
+  :where(html:not(.keep-desktop)) .menu-toggle {
     left: auto;
     right: var(--pad-r);
     bottom: var(--btn-bottom);
   }
 
-  .home-link {
+  :where(html:not(.keep-desktop)) .home-link {
     bottom: calc(var(--btn-bottom) + (var(--btn-size) - var(--home-size, var(--btn-size))) / 2);
   }
 
   /* The menu links take the bottom row while the menu is open: the home icon steps
      aside (it's back as soon as the menu closes) */
-  .menu-open .home-link {
+  .menu-open:where(:not(.keep-desktop)) .home-link {
     position: fixed;
     left: 50%;
     transform: translateX(-50%);
@@ -698,7 +698,7 @@ a:focus-visible,
   /* Menu: rises from the bottom, strongest orange at the bottom edge; the links sit on
      the button row, between the theme toggle and the menu button (script.js sets
      --menu-h from the row's top) */
-  .menu {
+  :where(html:not(.keep-desktop)) .menu {
     top: auto;
     bottom: 0;
     height: var(--menu-h, 30vh);
@@ -715,8 +715,8 @@ a:focus-visible,
     transform: translateY(100%);
   }
 
-  .menu-links,
-  .header--bare ~ .menu .menu-links {
+  :where(html:not(.keep-desktop)) .menu-links,
+  :where(html:not(.keep-desktop)) .header--bare ~ .menu .menu-links {
     top: auto;
     bottom: calc(var(--btn-bottom) + var(--btn-size) / 2);
     left: calc(var(--pad-l) + var(--btn-size) + 12px);
@@ -726,21 +726,21 @@ a:focus-visible,
   }
 
   /* a little bigger and a little bolder than on computers */
-  .menu-links a {
+  :where(html:not(.keep-desktop)) .menu-links a {
     font-size: clamp(1.05rem, 4.6vw, 2.5rem);
     font-weight: 300;
   }
 
   /* The name stays: the menu is at the other end of the screen now */
-  .menu-open .name,
-  .menu-open .intro {
+  .menu-open:where(:not(.keep-desktop)) .name,
+  .menu-open:where(:not(.keep-desktop)) .intro {
     opacity: 1;
   }
 
   /* Top row: the credits, in the text color (the orange glow stays at the bottom).
      "html" in front: the footer rules further down this file would win otherwise */
-  html .footer-animation,
-  html .footer-credits {
+  html:where(:not(.keep-desktop)) .footer-animation,
+  html:where(:not(.keep-desktop)) .footer-credits {
     position: fixed;
     top: var(--top-row);
     bottom: auto;
@@ -748,17 +748,17 @@ a:focus-visible,
     color: var(--ink);
   }
 
-  html .footer-credits {
+  html:where(:not(.keep-desktop)) .footer-credits {
     right: var(--pad-r);
   }
 
   /* Inner pages: the header only holds the top row now */
-  .header--bare {
+  :where(html:not(.keep-desktop)) .header--bare {
     min-height: calc(var(--top-band) + clamp(8px, 2vh, 16px));
   }
 
   /* The footer is the button row's backdrop: tall enough for it */
-  html .footer {
+  html:where(:not(.keep-desktop)) .footer {
     min-height: max(var(--footer-h), var(--btn-bottom) + var(--btn-size) + 2rem);
   }
 }
@@ -876,6 +876,13 @@ html.page-contacts {
   }
 }
 
+/* Contacts on a computer (mouse or trackpad; contacts.html sets .keep-desktop in <head>):
+   a narrow window keeps the computer layout, buttons in the header and the credits in
+   the footer. The phone rules (sections 5c and 5d) skip .keep-desktop. */
+html.page-contacts.keep-desktop {
+  --btn-size: 1.75rem;
+}
+
 .main--contacts {
   justify-content: flex-end;
 
@@ -986,6 +993,12 @@ html.page-contacts {
    bigger, 1rem above the photo's bottom edge. The photo moves to the right edge, under
    the theme toggle and "PROJECT .LAV" (all three end at the page gutter). */
 @media (hover: hover) and (pointer: fine) {
+  /* the gaps also shrink with the width, so the four links never outgrow the photo
+     (its height follows the width on narrower windows) */
+  .main--contacts {
+    --contact-gap: clamp(1rem, min(6vh, 3.2vw), 4rem);
+  }
+
   .contact-info {
     align-self: stretch;
   }
@@ -1063,15 +1076,46 @@ html.page-contacts {
     align-items: stretch;
   }
 
-  /* Phones: the name and links take ~15rem under the photo, plus air above and below */
+  /* Phones: the name and links take ~17.5rem under the photo, plus air above and below */
   .contact-photo {
     align-self: center;
-    height: clamp(5rem, min(100vh - var(--content-top) - var(--footer-h) - var(--glow-into-main) - 17.25rem, 84vw * 1.25), 32.5rem);
-    height: clamp(5rem, min(100dvh - var(--content-top) - var(--footer-h) - var(--glow-into-main) - 17.25rem, 84vw * 1.25), 32.5rem);
+    height: clamp(5rem, min(100vh - var(--content-top) - var(--footer-h) - var(--glow-into-main) - 19.75rem, 84vw * 1.25), 32.5rem);
+    height: clamp(5rem, min(100dvh - var(--content-top) - var(--footer-h) - var(--glow-into-main) - 19.75rem, 84vw * 1.25), 32.5rem);
   }
 
   .contact-name {
     font-size: clamp(1.6rem, 8vw, 2.25rem);
+  }
+
+  /* Computers, narrow window: the photo and the text glide to the middle (script.js
+     animates the move). Even spacing: bottom of the header buttons -> photo equals
+     photo -> name (auto margins split the free height in two halves). The photo takes
+     what's left of the screen after the text (--contact-text-h, measured by script.js)
+     and two gaps, so the page never scrolls. */
+  html.keep-desktop .main--contacts {
+    --content-top: calc(var(--btn-top) + var(--btn-size));
+    --stack-gap: clamp(1.25rem, 4.5vh, 3rem);
+  }
+
+  html.keep-desktop .contact {
+    flex: 1 0 auto;
+    gap: 0;
+    text-align: center;
+  }
+
+  html.keep-desktop .contact-photo {
+    margin: auto;
+    height: clamp(5rem, min(100vh - var(--content-top) - var(--footer-h) - var(--glow-into-main) - .75rem - var(--contact-text-h, 14rem) - 2 * var(--stack-gap), 84vw * 1.25), 32.5rem);
+    height: clamp(5rem, min(100dvh - var(--content-top) - var(--footer-h) - var(--glow-into-main) - .75rem - var(--contact-text-h, 14rem) - 2 * var(--stack-gap), 84vw * 1.25), 32.5rem);
+  }
+
+  html.keep-desktop .contact-info {
+    align-self: center;
+  }
+
+  html.keep-desktop .contact-links {
+    margin-top: 0;
+    margin-bottom: 0;
   }
 }
 
@@ -1130,13 +1174,13 @@ html.page-contacts {
 /* Phones (controls at the bottom, section 5d): the content starts under the
    top row of credits, centered between it and the footer */
 @media (max-width: 600px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
-  .main--contacts {
+  :where(html:not(.keep-desktop)) .main--contacts {
     --content-top: var(--top-band);
     margin-top: 0;
   }
 
   /* no extra space under the credits here: the photo needs the room */
-  html.page-contacts .header--bare {
+  html.page-contacts:where(:not(.keep-desktop)) .header--bare {
     min-height: var(--top-band);
   }
 }
