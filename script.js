@@ -349,6 +349,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function wake() {
     if (frame) return;
+    pauseFooter(true);
     lastTime = performance.now();
     pos = scroller.scrollLeft;
     frame = requestAnimationFrame(tick);
@@ -901,6 +902,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
    bouncing off the other stickers and the screen edges. Overlaps are sorted out on load
    and on resize. Positions are remembered in this browser (localStorage, as 0..1 of the
    free space, so they survive any screen size). Arrow keys nudge a focused sticker.
+   A click or a tap without dragging (or Enter) opens that gear on HiFiShark (data-href).
    ========================================================================== */
 
 (() => {
@@ -910,7 +912,8 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const KEY = 'vox-stickers';
   const FRICTION = 0.92;   // speed kept per frame while sliding
   const BOUNCE = 0.55;     // speed kept after hitting something
-  const INSET = 0.07;      // the cut-outs have transparent margins: collide a bit inside the box
+  const INSET = 0.07;      // the cut-outs have transparent margins: collide a bit inside the gear
+  const PAD = 0.0315;      // the baked outline and shadow: an empty margin of this much of the width on each side
   let zTop = 0;
 
   let saved = {};
@@ -929,25 +932,40 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
   // Sizes in pixels, positions from the stored fractions
+  // The shadow margins may hang over the area's edges (E on each side, all stickers are
+  // equally wide): the gear itself gets the same room as before the shadows were baked in
+  let E = 0;
   function measure() {
     const box = area.getBoundingClientRect();
-    W = box.width;
-    H = box.height;
+    E = Math.max(0, ...items.map((it) => it.el.offsetWidth * PAD));
+    W = box.width + 2 * E;
+    H = box.height + 2 * E;
     for (const it of items) {
       it.w = it.el.offsetWidth;
       it.h = it.el.offsetHeight;
+      // collision insets: the shadow margin, then INSET of the gear picture inside it
+      const pad = it.w * PAD;
+      it.ix = pad + (it.w - 2 * pad) * INSET;
+      it.iy = pad + (it.h - 2 * pad) * INSET;
       it.x = it.fx * Math.max(0, W - it.w);
       it.y = it.fy * Math.max(0, H - it.h);
     }
   }
 
+  // Pixels go straight into the transform (the layer only moves, style.css); the
+  // fractions are kept for saving. Untouched stickers are skipped.
   function render() {
     for (const it of items) {
       it.fx = W > it.w ? clamp01(it.x / (W - it.w)) : 0;
       it.fy = H > it.h ? clamp01(it.y / (H - it.h)) : 0;
-      it.el.style.setProperty('--x', it.fx.toFixed(4));
-      it.el.style.setProperty('--y', it.fy.toFixed(4));
+      const px = Math.round((it.fx * Math.max(0, W - it.w) - E) * 2) / 2;
+      const py = Math.round((it.fy * Math.max(0, H - it.h) - E) * 2) / 2;
+      if (px === it.px && py === it.py) continue;
+      it.px = px;
+      it.py = py;
+      it.el.style.transform = `translate3d(${px}px, ${py}px, 0) rotate(var(--tilt, 0deg)) scale(var(--lift, 1))`;
     }
+    area.classList.add('is-live');
   }
 
   function save() {
@@ -986,7 +1004,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         for (let j = i + 1; j < items.length; j++) {
           const a = items[i];
           const b = items[j];
-          const ax = a.w * INSET, ay = a.h * INSET, bx = b.w * INSET, by = b.h * INSET;
+          const ax = a.ix, ay = a.iy, bx = b.ix, by = b.iy;
           const ox = Math.min(a.x + a.w - ax, b.x + b.w - bx) - Math.max(a.x + ax, b.x + bx);
           const oy = Math.min(a.y + a.h - ay, b.y + b.h - by) - Math.max(a.y + ay, b.y + by);
           if (ox <= 0 || oy <= 0) continue;
@@ -1011,7 +1029,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     }
   }
 
-  const box = (it, x = it.x, y = it.y) => [x + it.w * INSET, y + it.h * INSET, x + it.w * (1 - INSET), y + it.h * (1 - INSET)];
+  const box = (it, x = it.x, y = it.y) => [x + it.ix, y + it.iy, x + it.w - it.ix, y + it.h - it.iy];
   const overlap = (p, q) => Math.max(0, Math.min(p[2], q[2]) - Math.max(p[0], q[0])) * Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1]));
 
   // Every sticker that lies on one placed before it moves to the nearest free spot
@@ -1048,6 +1066,15 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     render();
   }
 
+  // The footer animation (inline SVG, SMIL) makes the browser redo the page layout on
+  // every frame: paused while a sticker moves, so the drag gets the whole frame
+  const footerLoader = document.querySelector('.footer-loader');
+  const pauseFooter = (pause) => {
+    if (!footerLoader || !footerLoader.pauseAnimations) return;
+    if (pause) footerLoader.pauseAnimations();
+    else footerLoader.unpauseAnimations();
+  };
+
   let frame = 0;
   let last = 0;
   function step(now) {
@@ -1072,6 +1099,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       unstack();   // came to rest pressed against the others: tidy up
       render();
       frame = 0;
+      pauseFooter(false);
       save();
     }
   }
@@ -1094,6 +1122,9 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       it.vy = 0;
 
       const box = area.getBoundingClientRect();
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const startT = performance.now();
       const offX = event.clientX - box.left - it.x;
       const offY = event.clientY - box.top - it.y;
       let lastT = performance.now();
@@ -1111,8 +1142,13 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         it.y = ny;
         wake();
       };
-      const drop = () => {
+      const drop = (e) => {
         it.drag = false;
+        // A click or a tap (barely moved, let go quickly) opens the gear on HiFiShark
+        const tap = e.type === 'pointerup'
+          && Math.hypot(e.clientX - startX, e.clientY - startY) < 6
+          && performance.now() - startT < 400;
+        if (tap && it.el.dataset.href) window.open(it.el.dataset.href, '_blank', 'noopener');
         it.el.classList.remove('is-dragging');
         // a pause before letting go means no throw; reduced motion: never
         if (reduceMotion.matches || performance.now() - lastT > 80) { it.vx = 0; it.vy = 0; }
@@ -1127,6 +1163,10 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     });
 
     it.el.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && it.el.dataset.href) {
+        window.open(it.el.dataset.href, '_blank', 'noopener');
+        return;
+      }
       const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
       if (!steps) return;
       event.preventDefault();

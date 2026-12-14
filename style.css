@@ -1301,20 +1301,23 @@ html.page-contacts.keep-desktop {
 }
 
 .sticker {
+  /* The white outline and the soft shadow are drawn into the pictures themselves
+     (stickers/*.webp), so the browser doesn't recompute a CSS filter on every frame of a
+     drag. That adds a transparent margin of 1/32 of the width on each side: --pad makes
+     the picture that much wider, so the gear itself keeps its size. */
+  --pad: 1.0673;
+
   position: absolute;
   left: calc(var(--x) * 100%);
   top: calc(var(--y) * 100%);
   /* twice the old size, but never so big that six don't fit on a short screen */
-  width: min(clamp(12rem, 30vw, 26rem), 46vh);
+  width: calc(min(clamp(12rem, 30vw, 26rem), 46vh) * var(--pad));
   height: auto;
 
   transform:
     translate(calc(var(--x) * -100%), calc(var(--y) * -100%))
     rotate(var(--tilt, 0deg))
     scale(var(--lift, 1));
-  filter:
-    drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)
-    drop-shadow(0 .25rem .5rem rgba(0, 0, 0, var(--shadow, .18)));
 
   pointer-events: auto;
   cursor: grab;
@@ -1323,7 +1326,14 @@ html.page-contacts.keep-desktop {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
-  transition: filter .18s ease;
+}
+
+/* With script.js running: placed in pixels by the transform alone (script.js writes it),
+   each on its own layer, so dragging and throwing only move ready-made layers */
+.stickers.is-live .sticker {
+  left: 0;
+  top: 0;
+  will-change: transform;
 }
 
 .sticker:focus-visible {
@@ -1333,27 +1343,20 @@ html.page-contacts.keep-desktop {
 
 .sticker.is-dragging {
   --lift: 1.06;
-  --shadow: .32;
   cursor: grabbing;
 }
 
 /* Phones: one and a half times the old size (twice would not fit six on the screen) */
 @media (max-width: 600px) {
   .sticker {
-    width: clamp(7rem, 44vw, 11rem);
+    width: calc(clamp(7rem, 44vw, 11rem) * var(--pad));
   }
 }
 
 /* Phones held sideways: the screen is short */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .sticker {
-    width: clamp(6rem, 18vw, 10rem);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sticker {
-    transition: none;
+    width: calc(clamp(6rem, 18vw, 10rem) * var(--pad));
   }
 }
 
@@ -1478,7 +1481,10 @@ html.page-contacts.keep-desktop {
     text-align: left;
   }
 
+  /* one line: script.js measures the name's width to fit it to the album, and a wrapped
+     name would measure as its longest line only ("PROJECT .LAV" is long enough to wrap) */
   .header:not(.header--bare) .name {
+    white-space: nowrap;
     margin-left: calc(var(--gap) - var(--pad-l));
     font-size: calc(var(--album-w) / var(--name-ratio, 5.3));
   }
